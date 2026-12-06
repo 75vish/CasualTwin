@@ -57,8 +57,10 @@ class TrueSystem:
     def true_edges(self, observed_only=True, regime=2):
         e = self.edges if regime == 1 else self.edges2
         hid = set(self.hidden)
-        return {(self.names[i], lag, self.names[j]) for (i, lag, j) in e
-                if not (observed_only and (i in hid or j in hid))}
+        out = {(self.names[i], lag, self.names[j]) for (i, lag, j) in e
+               if not (observed_only and (i in hid or j in hid))}
+        out |= {(self.names[i], 1, self.names[i]) for i in range(self.d) if not (observed_only and i in hid)}
+        return out
 
     def ancestors_of_target(self, regime=2):
         e = self.edges if regime == 1 else self.edges2
@@ -110,11 +112,13 @@ def generate(seed=0, d=8, edge_prob=0.16, n_hidden=0, regime_shift=True, max_lag
         edges = {k: v * 0.9 for k, v in edges.items()}
     edges2 = dict(edges)
     if regime_shift:
-        ct = [k for k in edges2 if k[2] == tgt]
+        ct = sorted([k for k in edges2 if k[2] == tgt], key=lambda k: -abs(edges2[k]))
         if len(ct) > 2:
-            edges2.pop(ct[int(rng.integers(len(ct)))])
-        i = int(rng.integers(0, d - 1))
-        edges2[(i, 1, tgt)] = float(rng.choice([-1, 1]) * rng.uniform(0.5, 0.9))
+            edges2.pop(ct[0])
+        parents = {k[0] for k in edges2 if k[2] == tgt}
+        pool = [i for i in range(d - 1) if i not in parents]
+        i = int(rng.choice(pool)) if pool else int(rng.integers(0, d - 1))
+        edges2[(i, 1, tgt)] = float(rng.choice([-1, 1]) * 0.9)
     hidden = []
     if n_hidden:
         hidden = [int(h) for h in rng.choice(list(range(d - 1)), size=n_hidden, replace=False)]

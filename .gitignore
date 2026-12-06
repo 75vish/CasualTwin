@@ -1,1 +1,6 @@
 env/
+__pycache__/
+*.pyc
+*.csv
+prepare_smd.py
+prepare_rivers.py
